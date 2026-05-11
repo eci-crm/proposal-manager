@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model ActivityLog {
+  id          String   @id
+  action      String
+  entity      String
+  entityId    String?
+  description String
+  userId      String?
+  createdAt   DateTime @default(now())
+}
+
+model BusinessTarget {
+  id        String   @id
+  year      Int
+  month     Int?
+  amount    Float
+  serviceId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  Service   Service? @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([year, month, serviceId])
+}
+
+model ChatMessage {
+  id        String   @id
+  role      String
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Client {
+  id        String     @id
+  name      String
+  address   String     @default("")
+  status    String     @default("Active")
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  Proposal  Proposal[]
+}
+
+model Notification {
+  id        String   @id
+  type      String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  link      String?
+  userId    String?
+  createdAt DateTime @default(now())
+}
+
+model Proposal {
+  id                   String                 @id
+  name                 String
+  rfpNumber            String                 @default("")
+  clientId             String
+  assignedMemberId     String?
+  value                Float                  @default(0)
+  status               String                 @default("In Process")
+  remarks              String                 @default("")
+  deadline             DateTime?
+  submissionDate       DateTime?
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  focalPerson          String                 @default("")
+  winningChances       String                 @default("")
+  followUpDate         DateTime?
+  TeamMember           TeamMember?            @relation(fields: [assignedMemberId], references: [id])
+  Client               Client                 @relation(fields: [clientId], references: [id])
+  ProposalService      ProposalService[]
+  ProposalThematicArea ProposalThematicArea[]
+}
+
+model ProposalService {
+  id         String   @id
+  proposalId String
+  serviceId  String
+  Proposal   Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  Service    Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([proposalId, serviceId])
+}
+
+model ProposalThematicArea {
+  id             String       @id
+  proposalId     String
+  thematicAreaId String
+  Proposal       Proposal     @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  ThematicArea   ThematicArea @relation(fields: [thematicAreaId], references: [id], onDelete: Cascade)
+
+  @@unique([proposalId, thematicAreaId])
+}
+
+model Resource {
+  id             String          @id
+  name           String
+  filePath       String
+  fileType       String
+  fileSize       Int
+  fileData       String
+  createdAt      DateTime        @default(now())
+  folderId       String?
+  ResourceFolder ResourceFolder? @relation(fields: [folderId], references: [id])
+}
+
+model ResourceFolder {
+  id                   String           @id
+  name                 String
+  parentId             String?
+  Resource             Resource[]
+  ResourceFolder       ResourceFolder?  @relation("ResourceFolderToResourceFolder", fields: [parentId], references: [id])
+  other_ResourceFolder ResourceFolder[] @relation("ResourceFolderToResourceFolder")
+}
+
+model Service {
+  id              String            @id
+  name            String            @unique
+  color           String            @default("#10b981")
+  sortOrder       Int               @default(0)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  BusinessTarget  BusinessTarget[]
+  ProposalService ProposalService[]
+}
+
+model Setting {
+  id    String @id
+  key   String @unique
+  value String
+}
+
+model TeamMember {
+  id        String     @id
+  name      String
+  email     String     @unique
+  role      String     @default("Member")
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  isActive  Boolean    @default(true)
+  password  String     @default("")
+  Proposal  Proposal[]
+}
+
+model ThematicArea {
+  id                   String                 @id
+  name                 String                 @unique
+  color                String                 @default("#3b82f6")
+  sortOrder            Int                    @default(0)
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  ProposalThematicArea ProposalThematicArea[]
+}
